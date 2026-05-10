@@ -1,18 +1,13 @@
-"""Configuration settings for the backend.
-
-Uses Pydantic's BaseSettings to load environment variables.
-"""
-
+# config.py
+# Basic configuration for the FastAPI backend
+import os
 from pydantic import BaseSettings
 
 class Settings(BaseSettings):
-    APP_TITLE: str = "StockTrade API"
-    APP_DESCRIPTION: str = "Backend for the StockTrade Flutter app"
-    APP_VERSION: str = "0.1.0"
-    DATABASE_URL: str = "sqlite:///./stocktrade.db"
-
-    class Config:
-        env_file = ".env"
-        env_file_encoding = "utf-8"
+    DATABASE_URL: str = os.getenv("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/stocktrade")
+    REDIS_URL: str = os.getenv("REDIS_URL", "redis://localhost:6379/0")
+    SECRET_KEY: str = os.getenv("SECRET_KEY", "super-secret-key")
+    ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
 
 settings = Settings()
