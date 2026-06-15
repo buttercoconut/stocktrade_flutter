@@ -1,30 +1,21 @@
-# app/services/stock_service.py
-from typing import List
-from app.models.stock import Stock
+"""Stock service for price lookup and updates.
+"""
 
-_stocks: List[Stock] = []
-_next_id = 1
+from sqlalchemy.orm import Session
+from . import models
 
-# Seed with some demo stocks
-for symbol, name, price in [
-    ("AAPL", "Apple Inc.", 150.0),
-    ("GOOGL", "Alphabet Inc.", 2800.0),
-    ("TSLA", "Tesla Inc.", 700.0),
-]:
-    _stocks.append(Stock(id=_next_id, symbol=symbol, name=name, price=price))
-    _next_id += 1
+class StockService:
+    def __init__(self, db: Session):
+        self.db = db
 
+    def get_stock(self, symbol: str):
+        return self.db.query(models.Stock).filter(models.Stock.symbol == symbol).first()
 
-def list_stocks() -> List[Stock]:
-    return _stocks
+    def list_stocks(self):
+        return self.db.query(models.Stock).all()
 
-
-def get_stock(stock_id: int) -> Stock | None:
-    return next((s for s in _stocks if s.id == stock_id), None)
-
-
-def update_price(stock_id: int, price: float) -> Stock | None:
-    stock = get_stock(stock_id)
-    if stock:
+    def update_price(self, stock: models.Stock, price: float):
         stock.price = price
-    return stock
+        self.db.commit()
+        self.db.refresh(stock)
+        return stock

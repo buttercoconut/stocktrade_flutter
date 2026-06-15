@@ -1,36 +1,31 @@
-# app/services/order_service.py
-from typing import List
-from datetime import datetime
-from app.models.order import Order, OrderCreate
-from app.services.account_service import update_balance
+"""Order service handling trade logic.
+"""
 
-_orders: List[Order] = []
-_next_id = 1
+from sqlalchemy.orm import Session
+from . import models
+from ..config import settings
 
+class OrderService:
+    def __init__(self, db: Session):
+        self.db = db
 
-def place_order(order_in: OrderCreate) -> Order:
-    global _next_id
-    order = Order(
-        id=_next_id,
-        user_id=order_in.user_id,
-        stock_id=order_in.stock_id,
-        quantity=order_in.quantity,
-        price=order_in.price,
-        side=order_in.side,
-        status="completed",
-        created_at=datetime.utcnow(),
-    )
-    _next_id += 1
-    _orders.append(order)
+    def create_order(self, user_id: int, stock_id: int, quantity: int, side: str):
+        stock = self.db.query(models.Stock).filter(models.Stock.id == stock_id).first()
+        if not stock:
+            raise ValueError("Stock not found")
+        price = stock.price
+        order = models.Order(
+            user_id=user_id,
+            stock_id=stock_id,
+            quantity=quantity,
+            price=price,
+            side=side,
+            status="executed",  # Simplified: immediate execution
+        )
+        self.db.add(order)
+        self.db.commit()
+        self.db.refresh(order)
+        return order
 
-    # Simple balance adjustment for demo
-    if order.side == "buy":
-        update_balance(order.user_id, -order.price * order.quantity)
-    else:
-        update_balance(order.user_id, order.price * order.quantity)
-
-    return order
-
-
-def list_orders() -> List[Order]:
-    return _orders
+    def list_orders(self, user_id: int):
+        return self.db.query(models.Order).filter(models.Order.user_id == user_id).all()

@@ -1,29 +1,18 @@
-# app/services/account_service.py
-from typing import List
-from app.models.account import Account
+"""Account service for balance queries.
+"""
 
-_accounts: List[Account] = []
-_next_id = 1
+from sqlalchemy.orm import Session
+from . import models
 
+class AccountService:
+    def __init__(self, db: Session):
+        self.db = db
 
-def create_account(user_id: int, balance: float = 0.0) -> Account:
-    global _next_id
-    account = Account(id=_next_id, user_id=user_id, balance=balance, is_active=True)
-    _next_id += 1
-    _accounts.append(account)
-    return account
+    def get_account(self, user_id: int):
+        return self.db.query(models.Account).filter(models.Account.user_id == user_id).first()
 
-
-def get_account(account_id: int) -> Account | None:
-    return next((a for a in _accounts if a.id == account_id), None)
-
-
-def list_accounts() -> List[Account]:
-    return _accounts
-
-
-def update_balance(account_id: int, amount: float) -> Account | None:
-    account = get_account(account_id)
-    if account:
+    def update_balance(self, account: models.Account, amount: float):
         account.balance += amount
-    return account
+        self.db.commit()
+        self.db.refresh(account)
+        return account
